@@ -8,10 +8,6 @@ Overlays `geotable₁` with `geotable₂` using a certain `kind` of overlay.
 * `:intersection` - regions shared by both geotables
 """
 function overlay(gtb1::AbstractGeoTable, gtb2::AbstractGeoTable; kind=:intersection)
-  if kind ∉ (:intersection,)
-    throw(ArgumentError("invalid overlay, only :intersection is implemented at the moment."))
-  end
-
   # use the CRS and units of the first geotable
   gtb2 = _adjustcrs(gtb1, gtb2)
 
@@ -34,10 +30,11 @@ function _overlay(gtb1, gtb2, kind)
   vars1 = Tables.columnnames(cols1)
   vars2 = Tables.columnnames(cols2)
 
-  if kind == :intersection
-    rows = _overlayintersection(dom1, dom2)
+  rows = if kind == :intersection
+    _overlayintersection(dom1, dom2)
+  else
+    throw(ArgumentError("invalid kind of overlay"))
   end
-  isempty(rows) && error("GeoTables currently cannot materialize an empty overlay.")
 
   inds1 = getindex.(rows, 1)
   inds2 = getindex.(rows, 2)
@@ -57,9 +54,8 @@ function _overlayintersection(dom1, dom2)
     rows = Tuple{Int,Int,Geometry}[]
     inds = search(geo1, searcher)
     for j in inds
-      I = intersection(geo1, dom2[j])
-      type(I) == NotIntersecting && continue
-      push!(rows, (i, j, get(I)))
+      igeo = geo1 ∩ dom2[j]
+      isnothing(igeo) || push!(rows, (i, j, igeo))
     end
     rows
   end
