@@ -659,8 +659,8 @@
 
     # polygon-polygon intersection with multiple matches and unmatched rows
     gtb1 = georef((; a=1:4), gset)
-    gtb3 = georef((; c=1:2), clips)
-    ogtb = overlay(gtb1, gtb3)
+    gtb2 = georef((; c=1:2), clips)
+    ogtb = overlay(gtb1, gtb2)
     @test propertynames(ogtb) == [:a, :c, :geometry]
     @test ogtb.a == [1, 1, 3, 3]
     @test ogtb.c == [1, 2, 1, 2]
@@ -669,41 +669,41 @@
 
     # repeated variable names
     gtb1 = georef((; a=1:4), gset)
-    gtb4 = georef((; a=1:9), pset)
-    ogtb = overlay(gtb1, gtb4)
+    gtb2 = georef((; a=1:9), pset)
+    ogtb = overlay(gtb1, gtb2)
     @test propertynames(ogtb) == [:a, :a_, :geometry]
     @test ogtb.a == groups
     @test ogtb.a_ == inds
 
     # units, affine units and missing values
-    gtb4 = georef((; d=[10, 20, missing, 40] * u"K"), gset)
-    gtb5 = georef((; e=[1, missing, 3, 4, 5, 6, 7, 8, 9] * u"°C"), pset)
-    ogtb = overlay(gtb4, gtb5)
+    gtb1 = georef((; d=[10, 20, missing, 40] * u"K"), gset)
+    gtb2 = georef((; e=[1, missing, 3, 4, 5, 6, 7, 8, 9] * u"°C"), pset)
+    ogtb = overlay(gtb1, gtb2)
     @test unit(nonmissingtype(eltype(ogtb.d))) == u"K"
     @test unit(nonmissingtype(eltype(ogtb.e))) == u"K"
-    @test isequal(ogtb.d, gtb4.d[groups])
-    @test isequal(ogtb.e, GeoTables._adjustunits(gtb5).e[inds])
+    @test isequal(ogtb.d, gtb1.d[groups])
+    @test isequal(ogtb.e, GeoTables._adjustunits(gtb2).e[inds])
 
     # different CRS
-    gtb2 = georef((; b=1:9), pset)
-    gtb4 = georef((; a=1:4), gset) |> Proj(Mercator{WGS84Latest})
-    ogtb = overlay(gtb4, gtb2)
-    projected = gtb2 |> Proj(Mercator{WGS84Latest})
+    gtb1 = georef((; b=1:9), pset)
+    gtb2 = georef((; a=1:4), gset) |> Proj(Mercator{WGS84Latest})
+    ogtb = overlay(gtb2, gtb1)
+    projected = gtb1 |> Proj(Mercator{WGS84Latest})
     @test crs(ogtb.geometry) <: Mercator{WGS84Latest}
     @test ogtb.geometry == view(projected.geometry, inds)
     @test ogtb.a == groups
     @test ogtb.b == inds
 
     # one multipart result per source pair, in either input order
-    gtb3 = georef((; c=1:2), clips)
-    gtb4 = georef((; d=[1]), GeometrySet([Multi([poly1, poly3])]))
-    ogtb = overlay(gtb4, gtb3)
+    gtb1 = georef((; c=1:2), clips)
+    gtb2 = georef((; d=[1]), GeometrySet([Multi([poly1, poly3])]))
+    ogtb = overlay(gtb2, gtb1)
     @test ogtb.d == [1, 1]
     @test ogtb.c == [1, 2]
     @test all(g -> g isa MultiPolygon && length(parent(g)) == 2, ogtb.geometry)
     @test area.(ogtb.geometry) ≈ [6.5, 5.5] * u"m^2"
 
-    ogtb = overlay(gtb3, gtb4)
+    ogtb = overlay(gtb1, gtb2)
     @test ogtb.c == [1, 2]
     @test ogtb.d == [1, 1]
     @test all(g -> g isa MultiPolygon && length(parent(g)) == 2, ogtb.geometry)
