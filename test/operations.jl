@@ -631,14 +631,17 @@
     poly2 = Pgon((6, 0), (10, 0), (10, 8))
     poly3 = Pgon((1, 4), (4, 4), (6, 6), (3, 6))
     poly4 = Pgon((1, 8), (4, 7), (7, 8), (5, 10), (3, 10))
-    pset = PointSet((3, 2), (3, 3), (9, 2), (8, 2), (6, 4), (4, 5), (3, 5), (5, 9), (3, 9))
     gset = GeometrySet([poly1, poly2, poly3, poly4])
-    gtb1 = georef((; a=1:4), gset)
-    gtb2 = georef((; b=1:9), pset)
+    clip1 = Pgon((2, 0), (4, 0), (4, 6.5), (2, 6.5))
+    clip2 = Pgon((3, 0), (5, 0), (5, 6.5), (3, 6.5))
+    clips = GeometrySet([clip1, clip2])
+    pset = PointSet((3, 2), (3, 3), (9, 2), (8, 2), (6, 4), (4, 5), (3, 5), (5, 9), (3, 9))
     inds = [1, 2, 3, 4, 6, 7, 8, 9]
     groups = [1, 1, 2, 2, 3, 3, 4, 4]
 
     # polygon-point intersection
+    gtb1 = georef((; a=1:4), gset)
+    gtb2 = georef((; b=1:9), pset)
     ogtb = overlay(gtb1, gtb2)
     @test propertynames(ogtb) == [:a, :b, :geometry]
     @test ogtb.geometry == view(pset, inds)
@@ -646,6 +649,8 @@
     @test ogtb.b == inds
 
     # point-polygon intersection
+    gtb1 = georef((; a=1:4), gset)
+    gtb2 = georef((; b=1:9), pset)
     ogtb = overlay(gtb2, gtb1)
     @test propertynames(ogtb) == [:b, :a, :geometry]
     @test ogtb.geometry == view(pset, inds)
@@ -653,9 +658,7 @@
     @test ogtb.a == groups
 
     # polygon-polygon intersection with multiple matches and unmatched rows
-    clip1 = Pgon((2, 0), (4, 0), (4, 6.5), (2, 6.5))
-    clip2 = Pgon((3, 0), (5, 0), (5, 6.5), (3, 6.5))
-    clips = GeometrySet([clip1, clip2])
+    gtb1 = georef((; a=1:4), gset)
     gtb3 = georef((; c=1:2), clips)
     ogtb = overlay(gtb1, gtb3)
     @test propertynames(ogtb) == [:a, :c, :geometry]
@@ -665,6 +668,7 @@
     @test area.(ogtb.geometry) ≈ [3, 2, 3.5, 3.5] * u"m^2"
 
     # repeated variable names
+    gtb1 = georef((; a=1:4), gset)
     gtb4 = georef((; a=1:9), pset)
     ogtb = overlay(gtb1, gtb4)
     @test propertynames(ogtb) == [:a, :a_, :geometry]
@@ -681,7 +685,8 @@
     @test isequal(ogtb.e, GeoTables._adjustunits(gtb5).e[inds])
 
     # different CRS
-    gtb4 = gtb1 |> Proj(Mercator{WGS84Latest})
+    gtb2 = georef((; b=1:9), pset)
+    gtb4 = georef((; a=1:4), gset) |> Proj(Mercator{WGS84Latest})
     ogtb = overlay(gtb4, gtb2)
     projected = gtb2 |> Proj(Mercator{WGS84Latest})
     @test crs(ogtb.geometry) <: Mercator{WGS84Latest}
@@ -690,6 +695,7 @@
     @test ogtb.b == inds
 
     # one multipart result per source pair, in either input order
+    gtb3 = georef((; c=1:2), clips)
     gtb4 = georef((; d=[1]), GeometrySet([Multi([poly1, poly3])]))
     ogtb = overlay(gtb4, gtb3)
     @test ogtb.d == [1, 1]
@@ -703,6 +709,9 @@
     @test all(g -> g isa MultiPolygon && length(parent(g)) == 2, ogtb.geometry)
     @test area.(ogtb.geometry) ≈ [6.5, 5.5] * u"m^2"
 
+    # unsupported overlay kind
+    gtb1 = georef((; a=1:4), gset)
+    gtb2 = georef((; b=1:9), pset)
     @test_throws ArgumentError overlay(gtb1, gtb2, kind=:union)
   end
 end
